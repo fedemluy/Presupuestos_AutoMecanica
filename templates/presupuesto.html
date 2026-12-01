@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Presupuesto N° {{ p[8] }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; color: #000; background: #fff; font-size: 14px; }
+        .sheet { max-width: 800px; margin: auto; border: 2px solid #333; padding: 20px; box-sizing: border-box; }
+        .header-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+        .header-table td { border: 1px solid #333; padding: 10px; vertical-align: top; }
+        .logo-area h1 { margin: 0; font-size: 20px; color: #003366; }
+        .logo-area p { margin: 5px 0 0 0; font-size: 12px; font-weight: bold; color: #555; }
+        .meta-area { text-align: right; }
+        .section-title { background: #333; color: white; padding: 4px 8px; font-size: 12px; font-weight: bold; text-transform: uppercase; margin-top: 10px; }
+        .grid-info { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        .grid-info td { border: 1px solid #333; padding: 6px; font-size: 13px; }
+        .items-table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 10px; }
+        .items-table th, .items-table td { border: 1px solid #333; padding: 8px; text-align: left; font-size: 13px; }
+        .items-table th { background: #eee; text-align: center; }
+        .text-right { text-align: right; }
+        .total-box { text-align: right; font-size: 16px; font-weight: bold; border: 1px solid #333; padding: 8px; background: #f1f1f1; margin-top: 10px; }
+        .footer-box { border: 1px solid #333; padding: 8px; font-size: 11px; background: #f9f9f9; margin-top: 20px; text-align: center; }
+        .action-container { display: flex; gap: 10px; margin-top: 20px; }
+        .btn { flex: 1; padding: 12px; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; text-align: center; text-decoration: none; display: inline-block; font-weight: bold; }
+        .print-btn { background: #007BFF; color: white; }
+        .back-btn { background: #6c757d; color: white; }
+        @media print {
+            .action-container { display: none; }
+            body { margin: 0; }
+            .sheet { border: none; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="sheet">
+        <table class="header-table">
+            <tr>
+                <td class="logo-area" style="width: 55%;">
+                    <h1>Automecanica Ferrer</h1>
+                    <p>Mecánica general</p>
+                </td>
+                <td class="meta-area" style="width: 45%;">
+                    <div style="font-size: 15px; font-weight: bold; margin-bottom: 5px;">PRESUPUESTO DE TRABAJO</div>
+                    <div><strong>Fecha:</strong> {{ p[7] }}</div>
+                    <div style="margin-top: 5px;"><strong>N° Presupuesto:</strong> #{{ p[8] }}</div>
+                </td>
+            </tr>
+        </table>
+
+        <div class="section-title">Datos del Cliente</div>
+        <table class="grid-info">
+            <tr>
+                <td><strong>Cliente:</strong> {{ p[3] }} {{ p[4] }}</td>
+                <td><strong>Teléfono:</strong> {{ p[5] }}</td>
+            </tr>
+            <tr>
+                <td colspan="2"><strong>Correo:</strong> {{ p[6] }}</td>
+            </tr>
+        </table>
+
+        <div class="section-title">Datos del Vehículo</div>
+        <table class="grid-info">
+            <tr>
+                <td><strong>Matrícula:</strong> {{ p[0] }}</td>
+                <td><strong>Marca:</strong> {{ p[1] }}</td>
+                <td><strong>Modelo:</strong> {{ p[2] }}</td>
+            </tr>
+        </table>
+
+        <div class="section-title">Concepto de Materiales y Mano de Obra</div>
+        <table class="items-table">
+            <tr>
+                <th>Descripción del Concepto</th>
+                <th style="width: 120px;" class="text-right">Total</th>
+            </tr>
+            {% for item in detalles %}
+            <tr>
+                <td>{{ item[0] }}</td>
+                <td class="text-right">${{ item[1] }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        <div class="total-box">
+            SUMA TOTAL: ${{ suma_total }}
+        </div>
+
+        <div class="footer-box">
+            <strong>Automecanica Ferrer</strong><br>
+            Dirección: Santa Ana 3993 | Teléfono 097104819<br>
+            Localidad: Montevideo - Uruguay
+        </div>
+
+        <div class="action-container">
+            <button class="btn print-btn" onclick="window.print()">Imprimir / Guardar PDF</button>
+            <a href="/" class="btn back-btn">&larr; Volver al inicio</a>
+        </div>
+    </div>
+</body>
+</html>

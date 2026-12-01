@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Taller - Presupuestos</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; background: #f4f4f9; color: #333; }
+        .container { max-width: 950px; margin: auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        input, select, textarea { width: 100%; padding: 8px; margin: 6px 0 12px 0; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #007BFF; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0056b3; }
+        .btn-accion { background: #17a2b8; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; display: inline-block; margin-right: 8px; margin-bottom: 15px; font-weight: bold; font-size: 14px; }
+        .btn-accion:hover { background: #138496; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 20px; }
+        th, td { border: 1px solid #ddd; padding: 9px; text-align: left; font-size: 14px; }
+        th { background-color: #f2f2f2; }
+        .badge-activo { color: green; font-weight: bold; }
+        .badge-inactivo { color: red; font-weight: bold; }
+        .badge-finalizado { color: #007BFF; font-weight: bold; }
+        .badge-cancelado { color: #dc3545; font-weight: bold; }
+        h2 { border-bottom: 2px solid #007BFF; padding-bottom: 5px; margin-top: 30px; color: #003366; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 style="color: #003366; margin-top: 0;">Sistema de Gestión de Taller</h1>
+        
+        <div style="margin-bottom: 20px;">
+            <a href="/nuevo-cliente" class="btn-accion" style="background: #28a745;">+ Agregar Cliente</a>
+            <a href="/nuevo-vehiculo" class="btn-accion" style="background: #ffc107; color: #000;">+ Agregar Vehículo</a>
+        </div>
+
+        <!-- Creación de Presupuesto -->
+        <div style="background: #f9f9f9; padding: 15px; border: 1px solid #ddd; border-radius: 6px;">
+            <h3 style="margin-top: 0;">Crear Nuevo Presupuesto</h3>
+            <form action="/crear-presupuesto" method="POST" style="display: flex; gap: 10px; align-items: flex-end; margin: 0;">
+                <div style="flex: 1; margin: 0;">
+                    <label style="font-size: 13px; font-weight: bold;">Buscar y Seleccionar Vehículo (Matrícula / Marca / Cliente):</label>
+                    <input list="lista_vehiculos" name="vehiculo_id" placeholder="Escriba la matrícula o cliente..." required style="margin: 0;">
+                    <datalist id="lista_vehiculos">
+                        {% for v in vehiculos %}
+                            <option value="{{ v[1] }}">{{ v[2] }} {{ v[3] }} (Propietario: {{ v[4] }} {{ v[5] }})</option>
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <button type="submit" style="margin: 0; height: 38px;">Siguiente: Agregar Materiales &rarr;</button>
+            </form>
+        </div>
+
+        <!-- Sección de Clientes -->
+        <h2>Gestión de Clientes</h2>
+        <form method="GET" action="/" style="display: flex; gap: 10px; margin-bottom: 10px;">
+            <input type="text" name="c_q" placeholder="Buscar cliente por nombre, apellido o correo..." value="{{ c_busqueda if c_busqueda else '' }}" style="margin: 0; flex: 1;">
+            <button type="submit" style="margin: 0;">Buscar</button>
+        </form>
+
+        <table>
+            <tr>
+                <th>Nombre y Apellido</th>
+                <th>Correo Electrónico</th>
+                <th>Teléfono</th>
+                <th style="width: 130px; text-align: center;">Acción</th>
+            </tr>
+            {% if todos_clientes %}
+                {% for c in todos_clientes %}
+                <tr>
+                    <td><strong>{{ c[1] }} {{ c[2] }}</strong></td>
+                    <td>{{ c[3] }}</td>
+                    <td>{{ c[4] }}</td>
+                    <td style="text-align: center;"><a href="/editar-cliente/{{ c[0] }}">Editar / Ver Vehículos</a></td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="4" style="text-align: center; color: #777;">No se encontraron clientes.</td>
+                </tr>
+            {% endif %}
+        </table>
+
+        <!-- Sección de Vehículos -->
+        <h2>Gestión de Vehículos</h2>
+        <form method="GET" action="/" style="display: flex; gap: 10px; margin-bottom: 10px; align-items: center;">
+            <input type="text" name="v_q" placeholder="Buscar por matrícula o nombre de cliente..." value="{{ v_busqueda if v_busqueda else '' }}" style="margin: 0; flex: 2;">
+            
+            <select name="v_estado" style="margin: 0; flex: 1;">
+                <option value="">-- Todos los estados --</option>
+                <option value="1" {% if v_estado == '1' %}selected{% endif %}>Visibles</option>
+                <option value="0" {% if v_estado == '0' %}selected{% endif %}>Ocultos</option>
+            </select>
+
+            <button type="submit" style="margin: 0;">Filtrar</button>
+        </form>
+
+        <table>
+            <tr>
+                <th>Matrícula</th>
+                <th>Vehículo</th>
+                <th>Propietario (Contacto)</th>
+                <th>Estado</th>
+                <th style="width: 80px; text-align: center;">Acción</th>
+            </tr>
+            {% if todos_vehiculos %}
+                {% for tv in todos_vehiculos %}
+                <tr>
+                    <td><strong>{{ tv[1] }}</strong></td>
+                    <td>{{ tv[2] }} {{ tv[3] }}</td>
+                    <td>{{ tv[4] }} {{ tv[5] }} (Tel: {{ tv[7] }})</td>
+                    <td>
+                        {% if tv[8] == 1 %}
+                            <span class="badge-activo">Visible</span>
+                        {% else %}
+                            <span class="badge-inactivo">Oculto</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: center;"><a href="/editar-vehiculo/{{ tv[0] }}">Editar</a></td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="5" style="text-align: center; color: #777;">No se encontraron vehículos.</td>
+                </tr>
+            {% endif %}
+        </table>
+
+        <!-- Historial de Presupuestos (Con buscador y filtro por 3 estados) -->
+        <h2>Historial de Presupuestos</h2>
+        <form method="GET" action="/" style="display: flex; gap: 10px; margin-bottom: 10px; align-items: center;">
+            <input type="text" name="q" placeholder="Buscar por matrícula o cliente..." value="{{ busqueda if busqueda else '' }}" style="margin: 0; flex: 2;">
+            
+            <select name="p_estado" style="margin: 0; flex: 1;">
+                <option value="">-- Todos los estados --</option>
+                <option value="activo" {% if p_estado == 'activo' %}selected{% endif %}>Activos (En proceso)</option>
+                <option value="finalizado" {% if p_estado == 'finalizado' %}selected{% endif %}>Finalizados</option>
+                <option value="cancelado" {% if p_estado == 'cancelado' %}selected{% endif %}>Cancelados</option>
+            </select>
+
+            <button type="submit" style="margin: 0;">Filtrar</button>
+        </form>
+
+        <table>
+            <tr>
+                <th>N° Presupuesto</th>
+                <th>Fecha</th>
+                <th>Matrícula / Vehículo</th>
+                <th>Cliente</th>
+                <th>Total</th>
+                <th>Estado</th>
+                <th style="width: 120px; text-align: center;">Acción</th>
+            </tr>
+            {% if presupuestos %}
+                {% for p in presupuestos %}
+                <tr>
+                    <td><strong>#{{ p[0] }}</strong></td>
+                    <td>{{ p[7] }}</td>
+                    <td>{{ p[1] }} ({{ p[2] }} {{ p[3] }})</td>
+                    <td>{{ p[4] }} {{ p[5] }}</td>
+                    <td><strong>${{ p[6] }}</strong></td>
+                    <td>
+                        {% if p[8] == 'finalizado' %}
+                            <span class="badge-finalizado">Finalizado</span>
+                        {% elif p[8] == 'cancelado' %}
+                            <span class="badge-cancelado">Cancelado</span>
+                        {% else %}
+                            <span class="badge-activo">Activo</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: center;">
+                        <a href="/presupuesto/detalles/{{ p[0] }}" style="margin-right: 5px;">Editar</a>
+                        <a href="/presupuesto/{{ p[0] }}" target="_blank">Imprimir</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: #777;">No se encontraron presupuestos.</td>
+                </tr>
+            {% endif %}
+        </table>
+    </div>
+</body>
+</html>

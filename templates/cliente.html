@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{% if cliente %}Editar Cliente{% else %}Nuevo Cliente{% endif %}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; background: #f4f4f9; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        input { width: 100%; padding: 8px; margin: 6px 0 15px 0; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #007BFF; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0056b3; }
+        .btn-volver { background: #6c757d; text-decoration: none; color: white; padding: 10px 15px; border-radius: 4px; display: inline-block; margin-top: 15px; font-size: 14px; }
+        .btn-volver:hover { background: #5a6268; }
+        .btn-vehiculo { background: #28a745; text-decoration: none; color: white; padding: 8px 12px; border-radius: 4px; display: inline-block; margin-top: 10px; font-size: 13px; font-weight: bold; }
+        .btn-vehiculo:hover { background: #218838; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 14px; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>{% if cliente %}Editar Cliente{% else %}Registrar Nuevo Cliente{% endif %}</h2>
+        
+        <form method="POST">
+            <label>Nombre: <span style="color:red;">*</span></label>
+            <input type="text" name="nombre" value="{{ cliente[1] if cliente else '' }}" required>
+
+            <label>Apellido:</label>
+            <input type="text" name="apellido" value="{{ cliente[2] if cliente else '' }}">
+
+            <label>Correo Electrónico:</label>
+            <input type="email" name="correo" value="{{ cliente[3] if cliente else '' }}">
+
+            <label>Teléfono:</label>
+            <input type="text" name="telefono" value="{{ cliente[4] if cliente else '' }}">
+
+            <button type="submit">Guardar Cliente</button>
+        </form>
+
+        {% if cliente %}
+            <h3 style="margin-top: 30px; border-bottom: 2px solid #007BFF; padding-bottom: 5px;">Vehículos asociados a este cliente</h3>
+            <table>
+                <tr>
+                    <th>Matrícula</th>
+                    <th>Marca y Modelo</th>
+                    <th>Estado</th>
+                </tr>
+                {% if vehiculos_cliente %}
+                    {% for v in vehiculos_cliente %}
+                    <tr>
+                        <td><strong>{{ v[1] }}</strong></td>
+                        <td>{{ v[2] }} {{ v[3] }}</td>
+                        <td>{{ 'Activo' if v[4] == 1 else 'Inactivo' }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #777;">Este cliente no tiene vehículos registrados.</td>
+                    </tr>
+                {% endif %}
+            </table>
+
+            <a href="{{ url_for('nuevo_vehiculo', cliente_id_preselected=cliente[0]) }}" class="btn-vehiculo">
+                + Añadir nuevo vehículo a este cliente
+            </a>
+        {% endif %}
+
+        <br>
+        <a href="/" class="btn-volver">&larr; Volver al Inicio</a>
+    </div>
+</body>
+</html>

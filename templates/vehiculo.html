@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{% if vehiculo %}Editar Vehículo{% else %}Nuevo Vehículo{% endif %}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; background: #f4f4f9; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        input, select { width: 100%; padding: 8px; margin: 6px 0 15px 0; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #007BFF; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0056b3; }
+        .btn-volver { background: #6c757d; text-decoration: none; color: white; padding: 10px 15px; border-radius: 4px; display: inline-block; margin-top: 15px; font-size: 14px; }
+        .btn-volver:hover { background: #5a6268; }
+        .alerta-cliente { background: #fff3cd; border: 1px solid #ffeeba; color: #856404; padding: 10px; border-radius: 4px; margin-bottom: 15px; display: none; font-size: 14px; cursor: pointer; }
+        .alerta-cliente span { font-weight: bold; text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>{% if vehiculo %}Editar Vehículo{% else %}Registrar Nuevo Vehículo{% endif %}</h2>
+        
+        <form method="POST" id="formVehiculo">
+            <label>Matrícula / Patente: <span style="color:red;">*</span></label>
+            <input type="text" name="matricula" id="matricula" value="{{ vehiculo[1] if vehiculo else '' }}" required style="text-transform: uppercase;">
+
+            <label>Marca: <span style="color:red;">*</span></label>
+            <input type="text" name="marca" id="marca" value="{{ vehiculo[2] if vehiculo else '' }}" required>
+
+            <label>Modelo: <span style="color:red;">*</span></label>
+            <input type="text" name="modelo" id="modelo" value="{{ vehiculo[3] if vehiculo else '' }}" required>
+
+            <label>Propietario / Cliente: <span style="color:red;">*</span></label>
+            <!-- Campo de búsqueda interactivo conectado al datalist -->
+            <input type="text" id="buscador_cliente" list="lista_clientes" 
+                   value="{% if cliente_pre_info %}{{ cliente_pre_info[1] }}{% if cliente_pre_info[2] %} {{ cliente_pre_info[2] }}{% endif %}{% endif %}" 
+                   placeholder="Escriba nombre o apellido para filtrar..." 
+                   required autocomplete="off">
+            
+            <!-- Aviso dinámico si el cliente no existe -->
+            <div id="avisoClienteNoExiste" class="alerta-cliente">
+                ⚠️ El cliente ingresado no existe. 
+                <span id="enlaceCrearCliente">Haga clic aquí para registrarlo</span> (Abrira nueva pesta;a, una vez ingresado toque F5 que no se perderan los datos el vehiculo).
+            </div>
+
+            <!-- Datalist con todos los clientes (limpiando espacios si no hay apellido) -->
+            <datalist id="lista_clientes">
+                {% for c in clientes %}
+                    <option data-id="{{ c[0] }}" value="{{ c[1] }}{% if c[2] %} {{ c[2] }}{% endif %}"></option>
+                {% endfor %}
+            </datalist>
+
+            <!-- Campo oculto que enviará el ID real del cliente a Flask -->
+            <input type="hidden" name="cliente_id" id="cliente_id" value="{% if cliente_fijo %}{{ cliente_fijo }}{% elif vehiculo %}{{ vehiculo[4] }}{% endif %}">
+
+            {% if vehiculo %}
+                <div style="margin: 15px 0;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" name="activo" value="1" {% if vehiculo[5] == 1 %}checked{% endif %} style="width: auto; margin: 0;">
+                        <strong>Vehículo Visible / Activo</strong>
+                    </label>
+                </div>
+            {% endif %}
+
+            <button type="submit" id="btnGuardar">Guardar Vehículo</button>
+        </form>
+
+        <br>
+        {% if cliente_fijo %}
+            <a href="/editar-cliente/{{ cliente_fijo }}" class="btn-volver">&larr; Volver al Cliente</a>
+        {% else %}
+            <a href="/" class="btn-volver">&larr; Volver al Inicio</a>
+        {% endif %}
+    </div>
+
+    <script>
+        const inputMatricula = document.getElementById('matricula');
+        const inputMarca = document.getElementById('marca');
+        const inputModelo = document.getElementById('modelo');
+        const inputBuscador = document.getElementById('buscador_cliente');
+        const inputClienteId = document.getElementById('cliente_id');
+        const datalist = document.getElementById('lista_clientes');
+        const avisoNoExiste = document.getElementById('avisoClienteNoExiste');
+        const btnCrearCliente = document.getElementById('enlaceCrearCliente');
+
+        // Recuperar datos temporales si volvimos de crear un cliente
+        window.addEventListener('DOMContentLoaded', function() {
+            const datosGuardados = localStorage.getItem('vehiculo_temp_datos');
+            if (datosGuardados) {
+                const datos = JSON.parse(datosGuardados);
+                inputMatricula.value = datos.matricula || '';
+                inputMarca.value = datos.marca || '';
+                inputModelo.value = datos.modelo || '';
+                
+                if (datos.textoCliente) {
+                    inputBuscador.value = datos.textoCliente;
+                    for (let option of datalist.options) {
+                        if (option.value.trim().toLowerCase() === datos.textoCliente.trim().toLowerCase()) {
+                            inputClienteId.value = option.getAttribute('data-id');
+                            break;
+                        }
+                    }
+                }
+                localStorage.removeItem('vehiculo_temp_datos');
+            }
+        });
+
+        btnCrearCliente.addEventListener('click', function() {
+            const datosTemp = {
+                matricula: inputMatricula.value,
+                marca: inputMarca.value,
+                modelo: inputModelo.value,
+                textoCliente: inputBuscador.value.trim()
+            };
+            localStorage.setItem('vehiculo_temp_datos', JSON.stringify(datosTemp));
+            window.open('/nuevo-cliente', '_blank');
+        });
+
+        // Detección en tiempo real mientras se escribe
+        inputBuscador.addEventListener('input', function() {
+            const valorActual = this.value.trim().toLowerCase();
+            inputClienteId.value = ""; 
+            let encontrado = false;
+
+            for (let option of datalist.options) {
+                if (option.value.trim().toLowerCase() === valorActual) {
+                    inputClienteId.value = option.getAttribute('data-id');
+                    encontrado = true;
+                    break;
+                }
+            }
+
+            if (valorActual.length > 0 && !encontrado) {
+                avisoNoExiste.style.display = 'block';
+            } else {
+                avisoNoExiste.style.display = 'none';
+            }
+        });
+
+        // Validación robusta al presionar Guardar (atrapa el ID aunque el navegador no haya disparado el evento input)
+        document.getElementById('formVehiculo').addEventListener('submit', function(e) {
+            const valorActual = inputBuscador.value.trim().toLowerCase();
+
+            // Si el ID está vacío pero el texto escrito coincide con alguien de la lista, se lo asignamos ahora mismo
+            if (!inputClienteId.value && valorActual) {
+                for (let option of datalist.options) {
+                    if (option.value.trim().toLowerCase() === valorActual) {
+                        inputClienteId.value = option.getAttribute('data-id');
+                        break;
+                    }
+                }
+            }
+
+            // Si aún así sigue vacío, impedimos el envío y avisamos
+            if (!inputClienteId.value) {
+                alert("Por favor, seleccione un cliente válido de la lista desplegable o registre uno nuevo.");
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
